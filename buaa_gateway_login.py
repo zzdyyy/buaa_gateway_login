@@ -21,6 +21,11 @@ import urllib3
 urllib3.disable_warnings()
 
 
+# Current BUAA portal AC ID. If the portal redirects to a different
+# index_<ac_id>.html, override this value or pass ac_id to login().
+AC_ID = "67"
+
+
 def get_jsonp(url, params):
     """
     Send jsonp request and decode response
@@ -53,12 +58,12 @@ def get_ip_token(username):
     return res["client_ip"], res["challenge"],
 
 
-def get_info(username, password, ip):
+def get_info(username, password, ip, ac_id=AC_ID):
     params = {
         'username': username,
         'password': password,
         'ip': ip,
-        'acid': '1',
+        'acid': str(ac_id),
         "enc_ver": 'srun_bx1'
     }
     info = json.dumps(params)
@@ -188,10 +193,11 @@ def get_sha1(value):
     return hashlib.sha1(value.encode()).hexdigest()
 
 
-def login(username, password):
+def login(username, password, ac_id=AC_ID):
+    ac_id = str(ac_id)
     srun_portal_url = "https://gw.buaa.edu.cn/cgi-bin/srun_portal"
     ip, token = get_ip_token(username)
-    info = get_info(username, password, ip)
+    info = get_info(username, password, ip, ac_id)
 
     # import IPython
     # IPython.embed()
@@ -199,7 +205,7 @@ def login(username, password):
         "action": "login",
         "username": username,
         "password": "{MD5}" + get_md5(password, token),
-        "ac_id": 1,
+        "ac_id": ac_id,
         "ip": ip,
         "info": "{SRBX1}" + get_base64(get_xencode(info, token)),
         "n": "200",
@@ -211,7 +217,7 @@ def login(username, password):
     }
     chkstr = token + username
     chkstr += token + get_md5(password, token)
-    chkstr += token + '1'
+    chkstr += token + ac_id
     chkstr += token + ip
     chkstr += token + '200'
     chkstr += token + '1'
